@@ -1,0 +1,164 @@
+groups:
+  - name: performance-alerts
+    rules:
+      # High Latency
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(nginx_http_request_duration_seconds_bucket[1m])) > 3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "🚨 High latency detected"
+          description: |
+            95th percentile response time > 3s
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Current: {{ $value | printf "%.2f" }}s
+
+      # High Error Rate
+      - alert: HighErrorRate
+        expr: rate(nginx_http_requests_total{status=~"5.."}[5m]) / rate(nginx_http_requests_total[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "🚨 High error rate detected"
+          description: |
+            Error rate > 5%
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Current: {{ $value | printf "%.2f" }}
+
+      # Low Throughput
+      - alert: LowThroughput
+        expr: rate(nginx_http_requests_total[5m]) < 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ Low request throughput"
+          description: |
+            Request rate is low
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Current: {{ $value | printf "%.2f" }} req/s
+
+  - name: availability-alerts
+    rules:
+      # Service Down
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "🚨 Service is down"
+          description: |
+            {{ $labels.job }} on {{ $labels.instance }} is not responding
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Time: {{ $value }}
+
+      # High Restart Rate
+      - alert: HighRestartRate
+        expr: changes(process_start_time_seconds[5m]) > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High service restart rate"
+          description: |
+            Service restarted more than 2 times in 5m
+            📍 Instance: {{ $labels.instance }}
+
+  - name: security-alerts
+    rules:
+      # XSS Attempt
+      - alert: XSSAttempt
+        expr: sum(rate(nginx_http_requests_total{request=~".*(<script|onerror=).*"}[5m])) > 0
+        for: 1m
+        labels:
+          severity: high
+        annotations:
+          summary: "🔒 Possible XSS attack"
+          description: |
+            XSS pattern detected
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Count: {{ $value | printf "%.0f" }}
+
+      # SQL Injection Attempt
+      - alert: SQLInjectionAttempt
+        expr: sum(rate(nginx_http_requests_total{request=~".*('|%27|union select).*"}[5m])) > 0
+        for: 1m
+        labels:
+          severity: high
+        annotations:
+          summary: "🔒 Possible SQL Injection"
+          description: |
+            SQL Injection pattern detected
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Count: {{ $value | printf "%.0f" }}
+
+      # Brute Force Attack
+      - alert: BruteForceAttack
+        expr: rate(nginx_http_requests_total{status="401"}[5m]) > 5
+        for: 2m
+        labels:
+          severity: high
+        annotations:
+          summary: "🔒 Brute force attack"
+          description: |
+            Multiple failed login attempts detected
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Count: {{ $value | printf "%.0f" }}
+
+  - name: resource-alerts
+    rules:
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance)(irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High CPU usage"
+          description: |
+            CPU usage > 85%
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Current: {{ $value | printf "%.2f" }}%
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High memory usage"
+          description: |
+            Memory usage > 85%
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Current: {{ $value | printf "%.2f" }}%
+
+      # Disk Usage High
+      - alert: HighDiskUsage
+        expr: (node_filesystem_size_bytes{fstype!~"tmpfs"} - node_filesystem_free_bytes{fstype!~"tmpfs"}) / node_filesystem_size_bytes{fstype!~"tmpfs"} > 0.9
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High disk usage"
+          description: |
+            Disk usage > 90%
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Current: {{ $value | printf "%.2f" }}%
+
+      # High Load Average
+      - alert: HighLoadAverage
+        expr: node_load1 > count(count by (cpu)(node_cpu_seconds_total{mode="system"})) * 1.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High system load"
+          description: |
+            Load average > 1.5 per CPU
+            📍 Instance: {{ $labels.instance }}
+            ⏱ Current: {{ $value | printf "%.2f" }}
+

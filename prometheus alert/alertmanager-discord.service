@@ -1,0 +1,13 @@
+[Unit]
+Description=Alertmanager Discord Webhook Relay
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /etc/alertmanager-discord/webhook.py
+WorkingDirectory=/etc/alertmanager-discord
+Environment=DISCORD_WEBHOOK=https://discord.com/api/webhooks/1401118106352619520/ad3mI5MD7GXp8677DT2EEE2EgVmlyWjB1U7SReRbPd-Z93a7ZbUWrsR6S2WTS2eH2n5e
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
