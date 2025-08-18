@@ -42,6 +42,3 @@ Hệ thống giám sát tập trung tích hợp **Zabbix, Prometheus, ELK Stack,
 
 * Doanh nghiệp vận hành hệ thống web server.
 * Nhóm IT/NOC/Sysadmin cần giám sát tập trung.
-
-
-Bạn có muốn mình viết thêm phần **Installation Guide (Cài đặt nhanh)** trong README để sau này clone repo có thể triển khai ngay không?
